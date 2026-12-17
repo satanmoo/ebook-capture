@@ -42,6 +42,7 @@ Run `ebook-capture` with no options to be asked for each value instead.
 | `--pages N` | Stop after N captures. Omit it to keep going until the end of the book. In two-page view one capture holds two pages, so N is half the page count. |
 | `--app APP` | `1` / `library` for 교보도서관, `2` / `chrome` for Chrome |
 | `--region select` / `--region "x y w h"` | Capture area: drag it with the mouse, or give coordinates. Omit it to capture the whole window minus `--margin` (default 10). |
+| `--delay SECONDS` | Pause before each page turn, e.g. `2` or `1.5`. Default 0: turn as soon as the page is captured. |
 | `-f, --force` | Overwrite an existing FILE without asking |
 | `--resume` | Continue an unfinished capture of FILE (see below) |
 
@@ -61,7 +62,7 @@ After Ctrl-C or an error, the captured pages are also kept so you can pick up wh
 ebook-capture -o linear-algebra --resume
 ```
 
-It reuses the app, capture area and page limit from the first run and rebuilds the PDF with all the pages. **Leave the reader on its current page until you resume**: the next page is worked out from how many times → was pressed, so turning pages yourself (or reloading the tab) in between makes it skip or repeat pages. Running again without `--resume` asks whether to continue (in a terminal) or starts over.
+It reuses the app, capture area, page limit and delay from the first run and rebuilds the PDF with all the pages. **Leave the reader on its current page until you resume**: the next page is worked out from how many times → was pressed, so turning pages yourself (or reloading the tab) in between makes it skip or repeat pages. Running again without `--resume` asks whether to continue (in a terminal) or starts over.
 
 The kept pages wait in a temporary folder that macOS may clear after a few days. Starting over moves them to the Trash rather than deleting them.
 

@@ -39,6 +39,8 @@ public struct CaptureLoop<Frame> {
   public var maxPages: Int?
   public var start = CaptureStart()
   public var waiter: PageWaiter
+  /// Pause before each page turn, on top of the wait for the page.
+  public var delay: Duration = .zero
   public var same: (Frame, Frame) -> Bool
   public var grab: () async throws -> Frame
   public var turnPage: () throws -> Void
@@ -64,6 +66,16 @@ public struct CaptureLoop<Frame> {
     self.save = save
   }
 
+  /// Sleeps for `delay` in short steps, so Ctrl-C doesn't have to wait it out.
+  private func pause() async throws {
+    let clock = ContinuousClock()
+    let end = clock.now + delay
+    while clock.now < end {
+      try await Task.sleep(for: min(.milliseconds(200), clock.now.duration(to: end)))
+      if stop() { throw Interrupted() }
+    }
+  }
+
   public func run() async -> Result {
     var saved = start.savedPages
     var presses = start.keyPresses
@@ -79,6 +91,7 @@ public struct CaptureLoop<Frame> {
         if stop() { throw Interrupted() }
         let frame: Frame
         if let previous {
+          try await pause()
           try turnPage()
           presses += 1
           var result = try await waiter.waitForTurn(from: previous, same: same, grab: grab, stop: stop)

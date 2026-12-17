@@ -23,6 +23,8 @@ public struct CaptureSession {
   /// Fixed areas are relative to the screen the app window is on.
   public var area: AreaChoice
   public var margin: Int
+  /// Seconds to pause before each page turn.
+  public var delay: Double
   public var pageTimeoutSeconds: Int
   public var tempRoot: URL
   /// Set when continuing an unfinished capture (`--resume`).
@@ -142,6 +144,7 @@ public struct CaptureSession {
         try frame.writePNG(to: dir.appendingPathComponent(String(format: "page-%05d.png", n)))
       })
     loop.start = start
+    loop.delay = .seconds(delay)
     loop.stop = { InterruptSignal.requested }
     loop.diagnose = {
       let status = WindowInfo.status(of: window.id)
@@ -224,7 +227,7 @@ public struct CaptureSession {
     }
 
     let state = SessionState(
-      output: output.url, app: app, region: region, margin: margin, maxPages: pages,
+      output: output.url, app: app, region: region, margin: margin, delay: delay, maxPages: pages,
       savedPages: result.pages, keyPresses: result.keyPresses)
     do {
       try state.write(to: dir)

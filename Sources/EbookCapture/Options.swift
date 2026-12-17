@@ -51,6 +51,16 @@ public enum Validate {
     return n
   }
 
+  /// Seconds, decimals allowed, up to an hour.
+  public static func delay(_ text: String) throws -> Double {
+    guard text.range(of: #"^[0-9]+(\.[0-9]+)?$"#, options: .regularExpression) != nil,
+      let n = Double(text), n <= 3600
+    else {
+      throw CLIError("delay must be a number of seconds from 0 to 3600, e.g. 2 or 1.5 (got: \(text))")
+    }
+    return n
+  }
+
   /// Digits only: no sign, no leading zero (except "0" itself).
   static func wholeNumber(_ s: String) -> Int? {
     guard !s.isEmpty, s.allSatisfy({ $0.isASCII && $0.isNumber }),
@@ -107,6 +117,7 @@ public struct Options: Equatable {
   public var app: AppTarget?
   public var region: AreaOption?
   public var margin = defaultMargin
+  public var delay: Double?
   public var force = false
   public var resume = false
   public var help = false
@@ -132,6 +143,7 @@ public struct Options: Equatable {
         let v = try value(flag)
         o.region = v == "select" ? .select : .fixed(try Validate.region(v))
       case "--margin": o.margin = try Validate.margin(try value(flag))
+      case "--delay": o.delay = try Validate.delay(try value(flag))
       case "--app":
         let v = try value(flag)
         guard let app = AppTarget.resolve(v) else {
@@ -154,7 +166,8 @@ public let usage = """
   ebook-capture: capture ebook pages from 교보도서관 or a Chrome web viewer into one PDF
 
   Usage:
-    ebook-capture -o FILE --app APP [--pages N] [--region select | "x y w h" | --margin PX] [-f]
+    ebook-capture -o FILE --app APP [--pages N] [--region select | "x y w h" | --margin PX]
+                  [--delay SECONDS] [-f]
     ebook-capture -o FILE --resume
 
   Options:
@@ -169,6 +182,7 @@ public let usage = """
                         An area slightly past the window is trimmed to it.
                         Default: the whole app window minus --margin
     --margin PX         inset for whole-window capture (default 10)
+    --delay SECONDS     pause before each page turn, e.g. 2 or 1.5 (default 0)
     -f, --force         overwrite FILE without asking
     --resume            continue an unfinished capture of FILE (after Ctrl-C or
                         an error) from the next page. Leave the reader on its

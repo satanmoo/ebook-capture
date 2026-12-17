@@ -100,6 +100,7 @@ public enum CLI {
 
       let session = CaptureSession(
         output: output, pages: pages, app: app, area: area, margin: margin,
+        delay: o.delay ?? resume?.delay ?? 0,
         pageTimeoutSeconds: env["EBOOK_CAPTURE_PAGE_TIMEOUT"].flatMap { Int($0) } ?? 5,
         tempRoot: tempRoot, resume: resume)
       return try await session.run()

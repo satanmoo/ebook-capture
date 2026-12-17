@@ -22,6 +22,15 @@ final class OptionsTests: XCTestCase {
     XCTAssertTrue(try Options.parse(["-o", "a", "--resume"]).resume)
   }
 
+  func testDelay() throws {
+    XCTAssertEqual(try Options.parse(["--delay", "1.5"]).delay, 1.5)
+    XCTAssertEqual(try Options.parse(["--delay", "0"]).delay, 0)
+    XCTAssertNil(try Options.parse([]).delay)
+    for bad in ["-1", "x", "", "1.", "nan", "inf", "3601"] {
+      XCTAssertThrowsError(try Validate.delay(bad), bad)
+    }
+  }
+
   func testDefaults() throws {
     let o = try Options.parse([])
     XCTAssertNil(o.output)
@@ -380,6 +389,28 @@ final class CaptureLoopTests: XCTestCase {
     XCTAssertEqual(result.outcome, .failed("The Chrome window was closed. (capture failed)"))
   }
 
+  func testDelayPausesBeforeEachTurn() async {
+    let reader = FakeReader(["1", "2", "3"])
+    var loop = reader.loop(maxPages: 3)
+    loop.delay = .milliseconds(100)
+    let clock = ContinuousClock()
+    let began = clock.now
+    let result = await loop.run()
+    XCTAssertEqual(result, .init(pages: 3, keyPresses: 2, outcome: .finished))
+    XCTAssertGreaterThanOrEqual(clock.now - began, .milliseconds(200))
+  }
+
+  func testStopDuringDelayDoesNotPress() async {
+    let reader = FakeReader(["1", "2", "3"])
+    var loop = reader.loop(maxPages: 3)
+    loop.delay = .seconds(3600)
+    var checks = 0
+    loop.stop = { checks += 1; return checks > 2 }  // trips inside the pause
+    let result = await loop.run()
+    XCTAssertEqual(result, .init(pages: 1, keyPresses: 0, outcome: .interrupted))
+    XCTAssertEqual(reader.turns, 0)
+  }
+
   func testStopRequestInterrupts() async {
     let reader = FakeReader(["1", "2", "3"])
     var loop = reader.loop(maxPages: 3)
@@ -429,7 +460,7 @@ final class SessionStateTests: XCTestCase {
   func state(saved: Int, presses: Int) -> SessionState {
     SessionState(
       output: URL(fileURLWithPath: "/tmp/pl.pdf"), app: .chrome, region: Region(x: 1, y: 2, w: 3, h: 4),
-      margin: 10, maxPages: nil, savedPages: saved, keyPresses: presses)
+      margin: 10, delay: 1.5, maxPages: nil, savedPages: saved, keyPresses: presses)
   }
 
   func testRoundTrip() throws {
@@ -443,6 +474,11 @@ final class SessionStateTests: XCTestCase {
     XCTAssertEqual(read.app, .chrome)
     XCTAssertEqual(read.captureRegion, Region(x: 1, y: 2, w: 3, h: 4))
     XCTAssertNil(SessionState.read(from: dir.appendingPathComponent("missing")))
+  }
+
+  func testReadsSessionsSavedBeforeDelayExisted() throws {
+    let json = #"{"output":"/tmp/a.pdf","appBundleID":"x","appLabel":"X","margin":10,"savedPages":2,"keyPresses":1}"#
+    XCTAssertNil(try JSONDecoder().decode(SessionState.self, from: Data(json.utf8)).delay)
   }
 
   func testResumePointFromCounts() throws {

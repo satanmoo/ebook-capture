@@ -10,6 +10,8 @@ public struct SessionState: Codable, Equatable {
   /// Screen-relative "x y w h"; nil = whole window minus `margin`.
   public var region: [Int]?
   public var margin: Int
+  /// Missing in sessions saved before `--delay` existed.
+  public var delay: Double?
   public var maxPages: Int?
   public var savedPages: Int
   public var keyPresses: Int
@@ -17,13 +19,15 @@ public struct SessionState: Codable, Equatable {
   public static let fileName = "session.json"
 
   public init(
-    output: URL, app: AppTarget, region: Region?, margin: Int, maxPages: Int?, savedPages: Int, keyPresses: Int
+    output: URL, app: AppTarget, region: Region?, margin: Int, delay: Double? = nil, maxPages: Int?,
+    savedPages: Int, keyPresses: Int
   ) {
     self.output = output.path
     self.appBundleID = app.bundleID
     self.appLabel = app.label
     self.region = region.map { [$0.x, $0.y, $0.w, $0.h] }
     self.margin = margin
+    self.delay = delay
     self.maxPages = maxPages
     self.savedPages = savedPages
     self.keyPresses = keyPresses
